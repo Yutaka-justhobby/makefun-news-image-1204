@@ -478,6 +478,12 @@ function icon(kind: string, x: number, y: number, c: RGB): void {
       fillCircle(x + 20, y + 18, 5, c);
       fillRect(x + 5, y + 17, 19, 5, c);
       break;
+    case "sign": // strike placard
+      fillRect(x + 4, y + 3, 20, 12, c);
+      fillRect(x + 8, y + 7, 12, 2, PAPER);
+      fillRect(x + 8, y + 11, 9, 2, PAPER);
+      fillRect(x + 12, y + 15, 4, 10, c);
+      break;
     case "ball":
       ring(cx, cy, 11, c, 3);
       fillCircle(cx, cy, 3, c);
@@ -537,14 +543,14 @@ const HEROES: Hero[] = [
     tag: "NEW YORK • MARKETS",
     headline: "NVIDIA SCARE SINKS AI STOCKS",
     summary:
-      "NVIDIA -7.8% ON A REPORTED FILING DELAY. NASDAQ -2.37%, S&P 500 -1.47%. JOBS REPORT MISSES; BITCOIN BELOW $50,000.",
+      "NVIDIA -7.8% ON FILING DELAY REPORT. NASDAQ -2.37%. JOBS MISS; BITCOIN BELOW $50,000.",
     scene: sceneChart,
   },
   {
     tag: "KYIV • UKRAINE WAR",
     headline: "RUSSIAN MISSILES HIT KYIV, KILL 2",
     summary:
-      "BALLISTIC MISSILES STRUCK THE CAPITAL ON FRIDAY EVENING. SUSPILNE TV HQ DAMAGED; AT LEAST 11 WOUNDED.",
+      "BALLISTIC MISSILES HIT THE CAPITAL FRIDAY EVENING. SUSPILNE TV HQ DAMAGED; 11 WOUNDED.",
     scene: sceneKyiv,
   },
   {
@@ -563,12 +569,12 @@ interface Tile {
 }
 
 const TILES: Tile[] = [
-  { tag: "UKRAINE", headline: "37 TOWNS FREED IN WHALE OFFENSIVE", iconKind: "flag" },
-  { tag: "SAROV", headline: "5 DEAD IN BLAST AT NUCLEAR CENTRE", iconKind: "blast" },
+  { tag: "UKRAINE", headline: "WHALE PUSH FREES 37 TOWNS", iconKind: "flag" },
+  { tag: "SAROV", headline: "5 DIE IN NUCLEAR CENTRE BLAST", iconKind: "blast" },
   { tag: "MOSCOW", headline: "KREMLIN FAKE CALL SPARKS ENVOY ROW", iconKind: "phone" },
   { tag: "BRUSSELS", headline: "€1.8BN EU DEFENCE AID TO UKRAINE", iconKind: "coin" },
   { tag: "OSLO", headline: "NOBEL PANEL CHIEF VOTED OUT", iconKind: "medal" },
-  { tag: "ROME", headline: "ITALY HALTED BY GENERAL STRIKE", iconKind: "flag" },
+  { tag: "ROME", headline: "ITALY HALTED BY GENERAL STRIKE", iconKind: "sign" },
   { tag: "VATICAN", headline: "CHURCH GASLIT ABUSE VICTIMS", iconKind: "church" },
   { tag: "BEIRUT", headline: "HEZBOLLAH FANS BLOCK CITY ROADS", iconKind: "flag" },
   { tag: "JERUSALEM", headline: "NETANYAHU UNITY BID REJECTED", iconKind: "chat" },
@@ -581,7 +587,7 @@ const TILES: Tile[] = [
   { tag: "SUDAN", headline: "REPORT: UAE ARMED RSF VIA BERBERA", iconKind: "truck" },
   { tag: "CAPE TOWN", headline: "122 BODIES IN FUNERAL FRAUD PROBE", iconKind: "box" },
   { tag: "ETHIOPIA", headline: "MPS BACK ABIY PATH TO PRESIDENCY", iconKind: "dome" },
-  { tag: "SYDNEY", headline: "39C HEATWAVE, TOTAL FIRE BANS", iconKind: "sun" },
+  { tag: "SYDNEY", headline: "39C HEATWAVE + FIRE BANS", iconKind: "sun" },
   { tag: "PNG", headline: "MPS VOTE 81-25 NO TO BOUGAINVILLE", iconKind: "box" },
   { tag: "WASH. DC", headline: "DEMOCRATS SEAL 260TH HOUSE SEAT", iconKind: "dome" },
   { tag: "OTTAWA", headline: "CARNEY: CLIMATE GOALS MISSED", iconKind: "leaf" },
@@ -620,7 +626,7 @@ HEROES.forEach((hero, i) => {
   hero.scene(x + 10, heroY + 10, heroW - 20, 150);
   drawText(hero.tag, x + 12, heroY + 168, 2, RED, true);
   drawWrapped(hero.headline, x + 12, heroY + 190, 3, 16, NAVY, 3, true, 2);
-  drawWrapped(hero.summary, x + 12, heroY + 244, 2, 25, INK, 2, false, 4);
+  drawWrapped(hero.summary, x + 12, heroY + 244, 2, 25, INK, 1, false, 4);
 });
 
 // Grid of tiles
@@ -640,9 +646,54 @@ TILES.forEach((tile, i) => {
   drawWrapped(tile.headline, x + 8, y + 42, 2, 12, INK, 2, true, 3);
 });
 
-// Footer strip (ticker lands in the revision)
+// Footer ticker: six more stories in two rows of three.
+interface TickerItem {
+  tag: string;
+  text: string;
+}
+
+const TICKER: TickerItem[] = [
+  { tag: "NBA", text: "GIANNIS 29 PTS AS HEAT EDGE WIZARDS 125-121" },
+  { tag: "NHL", text: "RANGERS 10, SHARKS 3; AVALANCHE 4, WINGS 0" },
+  { tag: "BOXING", text: "ADAM AZIM WINS IBF TITLE ELIMINATOR" },
+  { tag: "WEB", text: "TIKTOK PULLS MIGRANT BOAT VIDEOS FOR SENEGAL" },
+  { tag: "UK", text: "3 CHARGED IN SHEFFIELD ARMS PLANT PLOT" },
+  { tag: "US", text: "EX-NASA MAN ADMITS STEALING MOON ROVER WHEEL" },
+];
+
+const WHITE: RGB = [242, 238, 228];
+
+function tickerItem(x: number, y: number, item: TickerItem): void {
+  drawText(item.tag, x, y, 2, GOLD, true);
+  const off = (item.tag.length + 1) * 12;
+  const firstMax = Math.floor((320 - off) / 12);
+  const words = item.text.split(" ");
+  const lines: string[] = [];
+  let cur = "";
+  let limit = firstMax;
+  for (const word of words) {
+    const next = cur === "" ? word : cur + " " + word;
+    if (next.length <= limit) {
+      cur = next;
+    } else {
+      lines.push(cur);
+      cur = word;
+      limit = 26;
+    }
+  }
+  if (cur !== "") lines.push(cur);
+  lines.slice(0, 2).forEach((ln, i) => {
+    drawText(ln, i === 0 ? x + off : x, y + i * 16, 2, WHITE);
+  });
+}
+
 fillRect(0, 940, W, 84, NAVY);
-drawText("MORE OF THE DAY INSIDE THE GRID ABOVE", 24, 968, 2, GOLD);
+fillRect(0, 940, W, 3, RED);
+TICKER.forEach((item, i) => {
+  const col = i % 3;
+  const row = Math.floor(i / 3);
+  tickerItem(16 + col * 336, 950 + row * 38, item);
+});
 
 // ---------------------------------------------------------------- out
 
